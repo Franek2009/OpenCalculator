@@ -23,7 +23,7 @@ if(CALCULATOR_SYSTEM_INTEGRATION AND (NOT UNIX OR APPLE OR CALCULATOR_DEPLOY_QT)
     message(FATAL_ERROR "System integration requires Linux and system Qt")
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
 
 add_library(CalculatorCore STATIC
     src/core/math/BasicOperations.cpp
@@ -47,6 +47,7 @@ target_link_libraries(CalculatorUi PUBLIC CalculatorCore Qt6::Widgets)
 
 add_executable(OpenCalculator
     src/main.cpp
+    src/SingleInstance.cpp
     packaging/linux/icons/branding.qrc
 )
 set_target_properties(OpenCalculator PROPERTIES AUTORCC ON)
@@ -56,7 +57,7 @@ if(WIN32)
     target_include_directories(OpenCalculator PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows)
 endif()
 
-target_link_libraries(OpenCalculator PRIVATE CalculatorUi)
+target_link_libraries(OpenCalculator PRIVATE CalculatorUi Qt6::Network)
 
 set_target_properties(OpenCalculator PROPERTIES
     WIN32_EXECUTABLE TRUE
@@ -126,6 +127,18 @@ if(BUILD_TESTING)
     endif()
     find_package(Qt6 REQUIRED COMPONENTS Test)
     find_package(Catch2 3 REQUIRED)
+
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(SingleInstanceTests tests/SingleInstanceTests.cpp src/SingleInstance.cpp)
+        target_link_libraries(SingleInstanceTests PRIVATE CalculatorUi Qt6::Network Qt6::Test)
+        set_target_properties(SingleInstanceTests PROPERTIES AUTOMOC ON)
+        add_dependencies(SingleInstanceTests OpenCalculator)
+        add_test(NAME SingleInstanceTests COMMAND SingleInstanceTests)
+        set_tests_properties(SingleInstanceTests PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME="
+            TIMEOUT 30
+        )
+    endif()
 
     add_executable(CalculatorTests
         tests/BasicOperationsTests.cpp
