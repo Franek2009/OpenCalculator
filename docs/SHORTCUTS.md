@@ -9,8 +9,8 @@ an alternative. Each launch opens a separate window by default.
 
 ## Optional window reuse (development builds after v1.1.0)
 
-Use `open-calculator --single-instance` as the command on Linux. For example,
-in the Hyprland binding below, replace only the command inside `exec_cmd`.
+Use `open-calculator --single-instance` as the command on Linux. On Hyprland,
+see [Reuse and focus one window](#reuse-and-focus-one-window) below.
 On Windows, keep the executable path unchanged and supply `--single-instance`
 as a program argument. Remove the argument to restore the default behavior.
 
@@ -23,30 +23,71 @@ window can open. Desktop focus policies may prevent raising the window.
 
 ## Hyprland
 
-Practical evidence on Hyprland 0.57.2: native Wayland app ID is
-`io.github.Franek2009.OpenCalculator`; XWayland class is `OpenCalculator`.
-The Lua rule below was verified in an isolated Hyprland 0.57.2 session on a virtual
-1920×1080 monitor at scale 1: the refreshed 480×560 floating window was centered.
-The minimum is 420×480. On a smaller logical monitor or with the scientific
-shelf open, the window may need more space; verify the result on your setup.
-The physical binding with the earlier executable name was previously tested by the project user on Hyprland
-0.57.2; it was not retested during this change.
+These examples use Hyprland 0.57.2 Lua syntax. Check `hyprctl binds` for
+`XF86Calculator` first. Choose **one** binding below. If you already have
+a calculator binding, save it before replacing it. The window rule is optional
+and works with either binding.
 
-Inspect `hyprctl binds` for `XF86Calculator` and `hyprctl clients` for your
-window class. If the key is free, add this to your Lua configuration:
+### Open a new window on each press
+
+This works with v1.1.0 and later.
 
 ```lua
 hl.bind("XF86Calculator", hl.dsp.exec_cmd("open-calculator"))
+```
+
+### Reuse and focus one window
+
+Requires a development build with `--single-instance`. Close any existing
+single-instance window after saving calculations you need, then launch with
+the key first. Hyprland tags the window it launches. Subsequent presses focus
+that window even if you have opened another calculator independently.
+
+```lua
+local function openCalculator()
+    local selector = "tag:^open-calculator-key[*]?$"
+    if hl.get_window(selector) then
+        hl.dispatch(hl.dsp.focus({window = selector}))
+    else
+        hl.exec_cmd("open-calculator --single-instance", {tag = "open-calculator-key"})
+    end
+end
+hl.bind("XF86Calculator", openCalculator)
+```
+
+Check `hyprctl clients` for the tag `open-calculator-key` or
+`open-calculator-key*`. A window started from a terminal with the flag can
+receive the launch request without acquiring the tag or keyboard focus.
+The binding leaves the global focus policy unchanged.
+
+### Float and center the calculator
+
+```lua
 hl.window_rule({
     match = { class = "^(io[.]github[.]Franek2009[.]OpenCalculator|OpenCalculator)$" },
     float = true, center = true, size = { 480, 560 },
 })
 ```
 
-Reload the configuration and test on each monitor; existing rules may override
-these. To undo, remove the entries you added, restore any prior binding and
-reload. Older hyprlang configurations use different syntax; consult the wiki
-for the installed version. [Binds](https://wiki.hypr.land/0.57.0/configuring/core/binds/),
+The rule matches the native Wayland app ID and the XWayland class. The minimum
+size is 420×480. The scientific shelf and history may need more space.
+
+### Verify and undo
+
+Reload your configuration and test on each monitor. For window reuse, calculate
+`6*7`, switch to another window and press the calculator key again. Check that
+the original window has focus and still shows `42`. To undo, remove only the
+binding, function and rule you added, restore any previous binding and reload.
+
+In an isolated Hyprland 0.57.2 session at 1280×720 and scale 1, the 480×560
+window was centered. A virtual keyboard sent Linux `KEY_CALC` (140). The
+tagged window regained focus in three trials and six rapid presses opened
+no duplicates. Physical keyboard and vendor-specific behavior remain manual
+checks. The centering rule was also tested at 1920×1080.
+
+Older hyprlang configurations use different syntax. Consult the wiki for your
+installed version. [Binds](https://wiki.hypr.land/0.57.0/configuring/core/binds/),
+[dispatchers](https://wiki.hypr.land/0.57.0/configuring/core/dispatchers/),
 [window rules](https://wiki.hypr.land/0.57.0/configuring/core/rules/window-rules/).
 
 ## KDE Plasma
