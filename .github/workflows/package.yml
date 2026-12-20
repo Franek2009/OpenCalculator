@@ -419,7 +419,11 @@ jobs:
           mv "$assets_dir/arch/OpenCalculator-${version}.tar.gz" "$assets_dir/"
           mv "$assets_dir/arch/PKGBUILD" "$assets_dir/PKGBUILD"
           rmdir "$assets_dir/arch"
-          (cd "$assets_dir" && sha256sum -- OpenCalculator-* PKGBUILD > SHA256SUMS && sha256sum -c SHA256SUMS)
+          notes="docs/RELEASE_NOTES_v${version}.md"
+          test -s "$notes"
+          cp "$notes" "$assets_dir/RELEASE_NOTES.md"
+          cmp "$notes" "$assets_dir/RELEASE_NOTES.md"
+          (cd "$assets_dir" && sha256sum -- OpenCalculator-* PKGBUILD RELEASE_NOTES.md > SHA256SUMS && sha256sum -c SHA256SUMS)
 
       - name: Upload staged release assets (dry run)
         uses: actions/upload-artifact@v4
@@ -457,5 +461,5 @@ jobs:
             gh release create "$tag" release-assets/* \
               --verify-tag \
               --title "Open Calculator $tag" \
-              --generate-notes
+              --notes-file release-assets/RELEASE_NOTES.md
           fi
