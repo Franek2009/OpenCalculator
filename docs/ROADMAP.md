@@ -1,5 +1,21 @@
 # Open Calculator roadmap
 
+## v1.2.0 candidates — everyday use (unreleased)
+
+- [x] Browse session history from the keyboard, return to an unfinished
+  expression and recall a calculation without modifying `Ans`.
+- [x] Copy the displayed result or a selected historical result. Preserve
+  normal text copying and the clipboard when the result is empty.
+- [x] Add opt-in `--single-instance` activation. Ordinary launches still open
+  independent windows. Linux offscreen tests cover session preservation.
+- [ ] Check foreground activation on a real Wayland desktop and Windows 11,
+  including repeated key presses and the Appearance dialog.
+- [ ] Run CI and Package on the candidate commit. Verify Windows installer
+  handoff, portable Qt Network deployment and clean Arch packaging.
+
+Keep v1.1.x for confirmed fixes. These additions do not change the calculation
+engine, persist history or register system shortcuts.
+
 ## v1.1.0 — system integration and rebranding
 
 - [x] M0: baseline tests and architecture preparation.
@@ -17,7 +33,8 @@
   on real systems, and review attribution and versioned artifacts.
 - [x] M5.6: UI review accepted; user reports successful build, installation and launch on physical Arch Linux.
   Windows desktop appearance and accessibility remain manual checks.
-- [ ] M6: approve release, create tag and publish after all manual checks.
+- [x] M6: [v1.1.0 published](https://github.com/Franek2009/OpenCalculator/releases/tag/v1.1.0)
+  from `e97a1df`.
 
 Light/dark/system and six palette choices are saved using QSettings; history remains session-only.
 

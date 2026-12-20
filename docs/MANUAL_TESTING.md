@@ -33,3 +33,19 @@ through Settings → Apps → Installed apps and confirm the shortcut and instal
 program files disappear. Test the portable ZIP separately by extracting it and
 running `bin\OpenCalculator.exe`. Preserve any personal files during removal.
 See `SHORTCUTS.md` for optional keyboard configuration and how to undo it.
+
+## Development builds after v1.1.0
+
+1. Launch `open-calculator --single-instance` on Linux or
+   `.\bin\OpenCalculator.exe --single-instance` from the extracted Windows ZIP.
+2. Calculate `6*7`, minimize, then repeat the same launch several times. Check
+   that one window remains with the result 42. Repeat with Appearance open.
+   Record whether your desktop grants focus. A plain launch should still open
+   an independent calculator with empty history.
+3. Close Appearance. In the first window replace `6*7` with `Ans+`, then
+   press ↑ and ↓. Check the unfinished
+   expression returns. Type `1`, press Enter and Ctrl+Shift+C, then paste into
+   a scratch document and expect `43`. This replaces your clipboard contents.
+4. Open history with Ctrl+H, Tab to the list, select `6*7` with the arrows and
+   copy with Ctrl+C. Expect `42`. Press Enter in the list to recall `6*7`.
+5. Close both windows and start with the flag again. Check for an empty session.

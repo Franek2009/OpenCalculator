@@ -44,9 +44,28 @@ returns to System and Braun Classic. Calculation history remains session-only.
 | Ctrl+H | Toggle history |
 | Ctrl+Shift+H | Clear history |
 
+### Development build additions (after v1.1.0)
+
+| Shortcut | Action |
+| --- | --- |
+| ↑ / ↓ in the expression | Browse older / newer calculations, even with history closed |
+| Enter in the history list | Recall the selected expression and its RAD/DEG mode |
+| Ctrl+C in the history list | Copy the selected entry's original result |
+| Ctrl+Shift+C | Copy the displayed result without selecting it |
+
+Press ↓ past the newest entry to return to your draft, including the cursor,
+selection and angle mode. Editing, calculating, changing angle mode or clearing
+history ends browsing. Recalling a calculation never evaluates it automatically.
+If you evaluate it again, `Ans` uses the latest successful answer. Copying an
+empty result or an error leaves the clipboard unchanged.
+
+To reuse a window for repeated calculator-key presses, launch
+`open-calculator --single-instance` or `OpenCalculator.exe --single-instance`.
+Only launches with this option share a window. See the [shortcut guide](docs/SHORTCUTS.md).
+
 ## Build and test
 
-Requirements: CMake 3.21+, a C++20 compiler, Qt 6 Widgets, and, for tests,
+Requirements: CMake 3.21+, a C++20 compiler, Qt 6 Widgets and Network, and, for tests,
 Qt 6 Test and Catch2 3. Dependencies must be discoverable by CMake.
 
 ```sh

@@ -5,7 +5,21 @@ Before assigning a key, inspect existing bindings, record any binding you choose
 to replace, and restore it when undoing your change. Some keyboards, firmware,
 drivers or desktop services intercept the calculator key; it may be named
 `XF86Calculator` or report a different key. A normal unused key combination is
-an alternative. Repeated presses currently open multiple windows.
+an alternative. Each launch opens a separate window by default.
+
+## Optional window reuse (development builds after v1.1.0)
+
+Use `open-calculator --single-instance` as the command on Linux. For example,
+in the Hyprland binding below, replace only the command inside `exec_cmd`.
+On Windows, keep the executable path unchanged and supply `--single-instance`
+as a program argument. Remove the argument to restore the default behavior.
+
+The first launch with this flag opens a calculator. Later launches with the
+same flag and user runtime directory ask that window to come forward. Windows
+opened without the flag stay independent. The calculator uses a local socket
+or named pipe while the window is open. It sends no expressions or results.
+Closing the window ends the session. If the local connection fails, another
+window can open. Desktop focus policies may prevent raising the window.
 
 ## Hyprland
 
