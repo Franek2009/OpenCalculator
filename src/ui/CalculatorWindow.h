@@ -46,13 +46,13 @@ namespace CalculatorUI
         void switchToBasicMode();
         void switchToFunctionsMode();
         void switchScientificCategory(int index, QPushButton* categoryButton);
-        void switchToRadians();
-        void switchToDegrees();
+        void setAngleMode(Calculator::AngleMode mode);
         void toggleHistory(bool visible);
         void addHistoryEntry(const QString& expression,
                              double result,
                              Calculator::AngleMode mode);
         void recallHistoryEntry(QListWidgetItem* item);
+        void browseHistory(int step);
         void clearHistory();
         void updateHistoryState();
         void updateAnswerTooltips();
@@ -84,6 +84,18 @@ namespace CalculatorUI
         QLabel* historyEmptyLabel;
         Calculator::AngleMode angleMode;
         std::optional<double> lastAnswer;
+
+        struct HistoryDraft
+        {
+            QString expression;
+            Calculator::AngleMode mode;
+            int cursor;
+            int anchor;
+            QString message;
+            QString messageType;
+            int row = -1;
+        };
+        std::optional<HistoryDraft> historyDraft;
     };
 }
 

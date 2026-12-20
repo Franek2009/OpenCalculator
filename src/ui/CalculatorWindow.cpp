@@ -8,6 +8,7 @@
 #include <QByteArray>
 #include <QApplication>
 #include <QButtonGroup>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDialog>
 #include <QFormLayout>
@@ -198,6 +199,7 @@ namespace CalculatorUI
         expressionInput = new QLineEdit(displayPanel);
         expressionInput->setPlaceholderText("Enter an expression, e.g. sin(pi/2) + ln(10)");
         expressionInput->setObjectName("expressionInput");
+        expressionInput->setToolTip("Up / Down: browse calculation history");
         expressionInput->setMinimumWidth(0);
         expressionInput->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
@@ -210,6 +212,7 @@ namespace CalculatorUI
         resultDisplay = new QLineEdit(displayPanel);
         resultDisplay->setObjectName("resultDisplay");
         resultDisplay->setReadOnly(true);
+        resultDisplay->setToolTip("Copy result (Ctrl+Shift+C)");
         resultDisplay->setAlignment(Qt::AlignRight);
         resultDisplay->setPlaceholderText("0");
         displayLayout->addWidget(expressionInput);
@@ -313,15 +316,34 @@ namespace CalculatorUI
         connect(functionsModeButton, &QPushButton::clicked, this,
                 [this]() { switchToFunctionsMode(); });
         connect(radiansButton, &QPushButton::clicked, this,
-                [this]() { switchToRadians(); });
+                [this]() { setAngleMode(Calculator::AngleMode::Radians); });
         connect(degreesButton, &QPushButton::clicked, this,
-                [this]() { switchToDegrees(); });
+                [this]() { setAngleMode(Calculator::AngleMode::Degrees); });
         connect(historyButton, &QPushButton::toggled, this,
                 [this](bool visible) { toggleHistory(visible); });
         connect(clearHistoryButton, &QPushButton::clicked, this,
                 [this]() { clearHistory(); });
         connect(historyList, &QListWidget::itemClicked, this,
                 [this](QListWidgetItem* item) { recallHistoryEntry(item); });
+
+        new QShortcut(QKeySequence(Qt::Key_Up), expressionInput,
+                      [this]() { browseHistory(1); }, Qt::WidgetShortcut);
+        new QShortcut(QKeySequence(Qt::Key_Down), expressionInput,
+                      [this]() { browseHistory(-1); }, Qt::WidgetShortcut);
+        for (auto key : {Qt::Key_Return, Qt::Key_Enter})
+        {
+            new QShortcut(QKeySequence(key), historyList,
+                          [this]() { recallHistoryEntry(historyList->currentItem()); },
+                          Qt::WidgetShortcut);
+        }
+        new QShortcut(QKeySequence::Copy, historyList, [this]() {
+            if (auto* item = historyList->currentItem(); item && item->isSelected())
+                QApplication::clipboard()->setText(item->data(resultTextRole).toString());
+        }, Qt::WidgetShortcut);
+        new QShortcut(QKeySequence("Ctrl+Shift+C"), this, [this]() {
+            if (!resultDisplay->text().isEmpty())
+                QApplication::clipboard()->setText(resultDisplay->text());
+        });
 
         auto* clearShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
         connect(clearShortcut, &QShortcut::activated, this,
@@ -423,6 +445,7 @@ namespace CalculatorUI
 
     void CalculatorWindow::calculateExpression()
     {
+        historyDraft.reset();
         try
         {
             const QString originalExpression = expressionInput->text();
@@ -461,6 +484,7 @@ namespace CalculatorUI
 
     void CalculatorWindow::clearMessage()
     {
+        historyDraft.reset();
         resultDisplay->clear();
         resultDisplay->setPlaceholderText({});
         setMessage({}, "none");
@@ -572,18 +596,10 @@ namespace CalculatorUI
         expressionInput->setFocus();
     }
 
-    void CalculatorWindow::switchToRadians()
+    void CalculatorWindow::setAngleMode(Calculator::AngleMode mode)
     {
-        radiansButton->setChecked(true);
-        angleMode = Calculator::AngleMode::Radians;
-        clearMessage();
-        expressionInput->setFocus();
-    }
-
-    void CalculatorWindow::switchToDegrees()
-    {
-        degreesButton->setChecked(true);
-        angleMode = Calculator::AngleMode::Degrees;
+        angleMode = mode;
+        (mode == Calculator::AngleMode::Radians ? radiansButton : degreesButton)->setChecked(true);
         clearMessage();
         expressionInput->setFocus();
     }
@@ -639,25 +655,50 @@ namespace CalculatorUI
         }
 
         expressionInput->setText(item->data(expressionRole).toString());
-        const auto storedMode = static_cast<Calculator::AngleMode>(
-            item->data(angleModeRole).toInt()
-        );
-
-        if (storedMode == Calculator::AngleMode::Radians)
-        {
-            switchToRadians();
-        }
-        else
-        {
-            switchToDegrees();
-        }
-
+        setAngleMode(static_cast<Calculator::AngleMode>(item->data(angleModeRole).toInt()));
         expressionInput->setCursorPosition(expressionInput->text().size());
-        expressionInput->setFocus();
+    }
+
+    void CalculatorWindow::browseHistory(int step)
+    {
+        const int row = (historyDraft ? historyDraft->row : -1) + step;
+        if (row < -1 || row >= historyList->count())
+            return;
+
+        if (!historyDraft)
+        {
+            const int cursor = expressionInput->cursorPosition();
+            int anchor = cursor;
+            if (expressionInput->hasSelectedText())
+            {
+                anchor = cursor == expressionInput->selectionStart()
+                    ? expressionInput->selectionEnd() : expressionInput->selectionStart();
+            }
+            historyDraft = HistoryDraft{expressionInput->text(), angleMode, cursor, anchor,
+                                        messageLabel->text(), messageLabel->property("messageType").toString()};
+        }
+
+        // Replacing the input invalidates navigation just like a manual edit.
+        // Keep the draft locally until the selected entry has been loaded.
+        auto draft = *historyDraft;
+        historyList->setCurrentRow(row);
+        if (row == -1)
+        {
+            expressionInput->setText(draft.expression);
+            setAngleMode(draft.mode);
+            expressionInput->setSelection(draft.anchor, draft.cursor - draft.anchor);
+            setMessage(draft.message, draft.messageType);
+            return;
+        }
+
+        recallHistoryEntry(historyList->item(row));
+        draft.row = row;
+        historyDraft = draft;
     }
 
     void CalculatorWindow::clearHistory()
     {
+        historyDraft.reset();
         historyList->clear();
         updateHistoryState();
         expressionInput->setFocus();
