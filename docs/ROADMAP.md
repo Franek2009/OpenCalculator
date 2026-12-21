@@ -1,5 +1,28 @@
 # Open Calculator roadmap
 
+## v1.2.0 candidates — everyday use (unreleased)
+
+- [x] Browse session history from the keyboard, return to an unfinished
+  expression and recall a calculation without modifying `Ans`.
+- [x] Copy the displayed result or a selected historical result. Preserve
+  normal text copying and the clipboard when the result is empty.
+- [x] Add opt-in `--single-instance` activation. Ordinary launches still open
+  independent windows. Linux offscreen tests cover session preservation.
+- [x] Verify the [optional Hyprland binding](SHORTCUTS.md#reuse-and-focus-one-window)
+  on a virtual Hyprland 0.57.2 desktop using simulated `KEY_CALC` events.
+  The tagged window regained focus in three trials with a second calculator
+  open. Six rapid presses created no duplicates.
+- [x] [CI](https://github.com/Franek2009/OpenCalculator/actions/runs/50692519102)
+  and [Package](https://github.com/Franek2009/OpenCalculator/actions/runs/50692519110)
+  passed for `2ea010e`, including Arch, Windows installer handoff, portable
+  builds, Qt sources and release assembly.
+- [ ] Check foreground activation on a real Wayland desktop and Windows 11,
+  including repeated key presses and the Appearance dialog.
+- [ ] Confirm CI and Package on the final release candidate.
+
+Keep v1.1.x for confirmed fixes. These additions do not change the calculation
+engine, persist history or register system shortcuts.
+
 ## v1.1.0 — system integration and rebranding
 
 - [x] M0: baseline tests and architecture preparation.
@@ -17,7 +40,8 @@
   on real systems, and review attribution and versioned artifacts.
 - [x] M5.6: UI review accepted; user reports successful build, installation and launch on physical Arch Linux.
   Windows desktop appearance and accessibility remain manual checks.
-- [ ] M6: approve release, create tag and publish after all manual checks.
+- [x] M6: [v1.1.0 published](https://github.com/Franek2009/OpenCalculator/releases/tag/v1.1.0)
+  from `e97a1df`.
 
 Light/dark/system and six palette choices are saved using QSettings; history remains session-only.
 

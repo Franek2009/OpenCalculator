@@ -30,15 +30,21 @@ try {
     $savedPath = $env:PATH
     try {
         $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
-        $app = Start-Process -FilePath (Join-Path $installDir 'bin\OpenCalculator.exe') -PassThru
+        $exe = Join-Path $installDir 'bin\OpenCalculator.exe'
+        $app = Start-Process -FilePath $exe -ArgumentList '--single-instance' -PassThru
         Start-Sleep -Seconds 3
         if ($app.HasExited) { throw 'Installed application did not stay running with isolated PATH' }
+        $second = Start-Process -FilePath $exe -ArgumentList '--single-instance' -PassThru
+        if (-not $second.WaitForExit(10000) -or $second.ExitCode -ne 0 -or $app.HasExited) {
+            throw 'Second launch did not hand off to the running calculator'
+        }
         # Restart Manager should close the running application during reinstall.
         Invoke-Setup $Installer ($installArgs + @('/CLOSEAPPLICATIONS'))
         $app.Refresh()
         if (-not $app.HasExited) { throw 'Installer did not close the application holding its executable' }
     } finally {
         $env:PATH = $savedPath
+        if ($second -and -not $second.HasExited) { Stop-Process -Id $second.Id }
         if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force }
     }
     $installedFiles = @(Get-ChildItem $installDir -File -Recurse | Where-Object { $_.Name -notmatch '^unins[0-9]+\.(exe|dat|msg)$' } | ForEach-Object { $_.FullName })

@@ -108,6 +108,7 @@ jobs:
           test -f "$platform_plugin"
           compgen -G "$package_root/lib/libQt6Core.so*" > /dev/null
           compgen -G "$package_root/lib/libQt6Gui.so*" > /dev/null
+          compgen -G "$package_root/lib/libQt6Network.so*" > /dev/null
           compgen -G "$package_root/lib/libQt6Widgets.so*" > /dev/null
 
           dependency_report="$RUNNER_TEMP/calculator-linux-dependencies.txt"
@@ -128,7 +129,7 @@ jobs:
           executable_dependencies="$(env -u LD_LIBRARY_PATH ldd "$executable")"
           printf '%s\n' "$executable_dependencies"
           canonical_lib_dir="$(realpath "$package_root/lib")"
-          for dependency in libQt6Core.so.6 libQt6Gui.so.6 libQt6Widgets.so.6; do
+          for dependency in libQt6Core.so.6 libQt6Gui.so.6 libQt6Widgets.so.6 libQt6Network.so.6; do
             resolved_path="$(printf '%s\n' "$executable_dependencies" |
               awk -v dependency="$dependency" \
                 '$1 == dependency && $2 == "=>" { print $3; exit }')"
@@ -266,6 +267,7 @@ jobs:
             $executable,
             (Join-Path $binDirectory "Qt6Core.dll"),
             (Join-Path $binDirectory "Qt6Gui.dll"),
+            (Join-Path $binDirectory "Qt6Network.dll"),
             (Join-Path $binDirectory "Qt6Widgets.dll"),
             (Join-Path $packageRoot "plugins/platforms/qwindows.dll")
           )

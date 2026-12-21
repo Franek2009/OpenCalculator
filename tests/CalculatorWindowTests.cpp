@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QClipboard>
 #include <QProcess>
 #include <QStyleHints>
 #include <QComboBox>
@@ -60,6 +61,9 @@ private slots:
     void historyKeepsOnlyTheHundredNewestEntries();
     void historyShowsEmptyAndEnabledStates();
     void applicationShortcutsPreserveInputFocus();
+    void historyKeysRestoreDraftAndMode();
+    void historyNavigationEndsWhenSessionChanges();
+    void copyAndRecallWithKeyboard();
     void longContentKeepsStableLayoutAndFullTooltips();
     void historyAdjustsMinimumWidthWithoutResizeDrift();
     void ansTooltipsTrackTheLastSuccessfulResult();
@@ -1065,6 +1069,132 @@ void CalculatorWindowTests::applicationShortcutsPreserveInputFocus()
     QVERIFY(!historyButton->isChecked());
     QVERIFY(!history->isVisible());
     QVERIFY(input->hasFocus());
+}
+
+void CalculatorWindowTests::historyKeysRestoreDraftAndMode()
+{
+    CalculatorUI::CalculatorWindow window;
+    showWindow(window);
+    auto* input = window.findChild<QLineEdit*>("expressionInput");
+    auto* result = window.findChild<QLineEdit*>("resultDisplay");
+    auto* degrees = window.findChild<QPushButton*>("degreesButton");
+    auto* history = window.findChild<QListWidget*>("historyList");
+    QVERIFY(input && result && degrees && history);
+
+    input->setText("3+4");
+    QTest::keyClick(input, Qt::Key_Up);
+    QCOMPARE(input->text(), QString("3+4"));
+    QTest::keyClick(input, Qt::Key_Return);
+    degrees->click();
+    input->setText("sin(90)");
+    QTest::keyClick(input, Qt::Key_Return);
+    input->setText("12+34");
+    input->setSelection(5, -2);
+    QTest::keyClick(input, Qt::Key_Up);
+    QCOMPARE(input->text(), QString("sin(90)"));
+    QVERIFY(degrees->isChecked());
+    QTest::keyClick(input, Qt::Key_Up);
+    QTest::keyClick(input, Qt::Key_Up);
+    QCOMPARE(input->text(), QString("3+4"));
+    QVERIFY(!degrees->isChecked());
+    QTest::keyClick(input, Qt::Key_Down);
+    QTest::keyClick(input, Qt::Key_Down);
+    QCOMPARE(input->text(), QString("12+34"));
+    QCOMPARE(input->selectedText(), QString("34"));
+    QCOMPARE(input->cursorPosition(), 3);
+    QVERIFY(degrees->isChecked());
+    QVERIFY(!history->isVisible());
+    QCOMPARE(history->count(), 2);
+
+    input->setCursorPosition(2);
+    QTest::keyClick(input, Qt::Key_Up);
+    QTest::keyClick(input, Qt::Key_Down);
+    QCOMPARE(input->cursorPosition(), 2);
+    QVERIFY(!input->hasSelectedText());
+
+    input->setText("Ans+1");
+    QTest::keyClick(input, Qt::Key_Return);
+    QCOMPARE(result->text(), QString("2"));
+    QTest::keyClick(input, Qt::Key_Up);
+    QTest::keyClick(input, Qt::Key_Up);
+    QTest::keyClick(input, Qt::Key_Down);
+    QTest::keyClick(input, Qt::Key_Down);
+    QCOMPARE(result->text(), QString("2"));
+    QCOMPARE(history->count(), 3);
+}
+
+void CalculatorWindowTests::historyNavigationEndsWhenSessionChanges()
+{
+    CalculatorUI::CalculatorWindow window;
+    showWindow(window);
+    auto* input = window.findChild<QLineEdit*>("expressionInput");
+    auto* message = window.findChild<QLabel*>("messageLabel");
+    QVERIFY(input && message);
+    input->setText("2+3");
+    QTest::keyClick(input, Qt::Key_Return);
+    input->setText("1/0");
+    QTest::keyClick(input, Qt::Key_Return);
+    const auto error = message->text();
+    QTest::keyClick(input, Qt::Key_Up);
+    QVERIFY(!message->isVisible());
+    QTest::keyClick(input, Qt::Key_Down);
+    QCOMPARE(message->text(), error);
+    QVERIFY(message->isVisible());
+    QTest::keyClick(input, Qt::Key_Up);
+    QTest::keyClicks(input, "+4");
+    QTest::keyClick(input, Qt::Key_Down);
+    QCOMPARE(input->text(), QString("2+3+4"));
+    QTest::keyClick(input, Qt::Key_Up);
+    QTest::keyClick(input, Qt::Key_Return);
+    QTest::keyClick(input, Qt::Key_Down);
+    QCOMPARE(input->text(), QString("2+3"));
+    input->setText("draft");
+    QTest::keyClick(input, Qt::Key_Up);
+    QTest::keyClick(input, Qt::Key_H, Qt::ControlModifier | Qt::ShiftModifier);
+    QTest::keyClick(input, Qt::Key_Down);
+    QCOMPARE(input->text(), QString("2+3"));
+}
+
+void CalculatorWindowTests::copyAndRecallWithKeyboard()
+{
+    if (QGuiApplication::platformName() != "offscreen")
+        QSKIP("Clipboard checks require an isolated offscreen platform");
+    CalculatorUI::CalculatorWindow window;
+    showWindow(window);
+    auto* input = window.findChild<QLineEdit*>("expressionInput");
+    auto* history = window.findChild<QListWidget*>("historyList");
+    auto* clipboard = QApplication::clipboard();
+    QVERIFY(input && history && clipboard);
+    const auto copyResult = [input]() {
+        QTest::keyClick(input, Qt::Key_C, Qt::ControlModifier | Qt::ShiftModifier);
+    };
+    clipboard->setText("unchanged");
+    copyResult();
+    QCOMPARE(clipboard->text(), QString("unchanged"));
+    input->setText("1/8");
+    QTest::keyClick(input, Qt::Key_Return);
+    input->selectAll();
+    copyResult();
+    QCOMPARE(clipboard->text(), QString("0.125"));
+    QTest::keyClick(input, Qt::Key_C, Qt::ControlModifier);
+    QCOMPARE(clipboard->text(), QString("1/8"));
+    input->setText("Ans+4");
+    QTest::keyClick(input, Qt::Key_Return);
+    input->setText("1/0");
+    QTest::keyClick(input, Qt::Key_Return);
+    copyResult();
+    QCOMPARE(clipboard->text(), QString("1/8"));
+    QTest::keyClick(input, Qt::Key_H, Qt::ControlModifier);
+    history->setFocus();
+    history->setCurrentRow(0);
+    QTest::keyClick(history, Qt::Key_Down);
+    QTest::keyClick(history, Qt::Key_C, Qt::ControlModifier);
+    QCOMPARE(clipboard->text(), QString("0.125"));
+    QCOMPARE(input->text(), QString("1/0"));
+    QTest::keyClick(history, Qt::Key_Return);
+    QCOMPARE(input->text(), QString("1/8"));
+    QVERIFY(input->hasFocus());
+    QCOMPARE(history->count(), 2);
 }
 
 void CalculatorWindowTests::longContentKeepsStableLayoutAndFullTooltips()
